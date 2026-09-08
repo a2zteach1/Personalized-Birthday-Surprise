@@ -76,12 +76,6 @@
         .slideshow-container img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; backface-visibility: hidden; }
         .slide-tag { position: absolute; top: 15px; left: 15px; z-index: 5; background: var(--primary); color: white; padding: 4px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; transition: background 0.4s ease; }
 
-        @keyframes photoIn {
-            from { opacity: 0; transform: translate(var(--tx-from,0px), var(--ty-from,0px)) scale(var(--scale-from,1)) rotateY(var(--rot-from,0deg)); }
-            to { opacity: 1; transform: translate(0,0) scale(1) rotateY(0deg); }
-        }
-        .gallery-img-anim { animation: photoIn 0.6s cubic-bezier(.22,.61,.36,1) both; }
-
         .slide-dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-bottom: 15px; }
         .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.3); transition: 0.3s; }
         .dot.active-dot { width: 20px; border-radius: 10px; }
@@ -508,27 +502,26 @@
             const color = slideColors[photoIndex % slideColors.length];
             const t = transitions[photoIndex % transitions.length];
 
-            // Instantly hide the current photo, swap the source, then fly the new one in
-            img.style.opacity = 0;
+            // Stop any transition still in flight so rapid clicks don't overlap
+            if (img.getAnimations) img.getAnimations().forEach(a => a.cancel());
 
-            setTimeout(() => {
-                img.src = photoArray[photoIndex];
-                container.style.borderColor = color;
-                container.style.boxShadow = `0 10px 30px rgba(0,0,0,0.5), 0 0 25px ${color}88`;
-                tag.style.background = color;
-
-                img.style.setProperty('--tx-from', t.tx);
-                img.style.setProperty('--ty-from', t.ty);
-                img.style.setProperty('--scale-from', t.scale);
-                img.style.setProperty('--rot-from', t.rot);
-
-                img.classList.remove('gallery-img-anim');
-                void img.offsetWidth; // force reflow so the animation restarts every time
-                img.classList.add('gallery-img-anim');
-                img.style.opacity = '';
-            }, 60);
-
+            // Swap straight to the next photo, then play its entrance animation —
+            // the very first animation frame is already off-screen/transparent,
+            // so the previous photo never lingers on screen.
+            img.src = photoArray[photoIndex];
+            container.style.borderColor = color;
+            container.style.boxShadow = `0 10px 30px rgba(0,0,0,0.5), 0 0 25px ${color}88`;
+            tag.style.background = color;
             tag.innerText = `${photoIndex + 1} / ${photoArray.length}`;
+
+            img.animate(
+                [
+                    { opacity: 0, transform: `translate(${t.tx}, ${t.ty}) scale(${t.scale}) rotateY(${t.rot})` },
+                    { opacity: 1, transform: 'translate(0px,0px) scale(1) rotateY(0deg)' }
+                ],
+                { duration: 550, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'forwards' }
+            );
+
             renderDots(color);
         }
 
