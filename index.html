@@ -110,6 +110,43 @@
             color: #222; font-weight: 600; font-size: 0.95rem; line-height: 1.5; padding: 18px;
         }
         #scratch-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; cursor: crosshair; display: block; }
+
+        .envelope-wrap { display: flex; flex-direction: column; align-items: center; cursor: pointer; margin: 30px 0 5px; user-select: none; }
+        .envelope { position: relative; width: min(65%, 220px); aspect-ratio: 3 / 2; perspective: 700px; }
+        .envelope-body {
+            position: absolute; inset: 0; border-radius: 16px;
+            background: linear-gradient(160deg, #fff, #ffe3ec);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.45);
+        }
+        .envelope-flap {
+            position: absolute; top: 0; left: 0; width: 100%; height: 62%;
+            background: linear-gradient(135deg, var(--primary), #ffb703 70%);
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+            border-radius: 16px 16px 0 0;
+            transform-origin: top center;
+            transition: transform 0.7s cubic-bezier(.34,1.56,.64,1), opacity 0.5s ease 0.35s;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.25);
+        }
+        .envelope-seal {
+            position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%);
+            width: 20%; aspect-ratio: 1; min-width: 34px; border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ff8fa3, var(--primary));
+            display: flex; align-items: center; justify-content: center;
+            font-size: clamp(0.9rem, 4vw, 1.3rem);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            animation: pulseSeal 1.6s ease-in-out infinite;
+            transition: opacity 0.3s ease;
+            z-index: 3;
+        }
+        @keyframes pulseSeal { 0%,100% { transform: translate(-50%,-50%) scale(1); } 50% { transform: translate(-50%,-50%) scale(1.15); } }
+        .envelope-hint {
+            margin-top: 16px; font-size: 0.9rem; color: #ffd6df; font-weight: 600;
+            animation: floatHint 1.8s ease-in-out infinite;
+        }
+        @keyframes floatHint { 0%,100% { transform: translateY(0); opacity: 0.85; } 50% { transform: translateY(5px); opacity: 1; } }
+        .envelope-wrap.opened .envelope-flap { transform: rotateX(180deg); opacity: 0; }
+        .envelope-wrap.opened .envelope-seal { opacity: 0; }
+        .envelope-wrap.opened .envelope-hint { opacity: 0; }
     </style>
 </head>
 <body>
@@ -208,7 +245,20 @@
             <h1>Memory Wall</h1>
             <p class="collage-caption">Every single moment, together in one place 💕</p>
             <div class="collage-grid" id="collage-grid"></div>
-            <button class="btn" onclick="showView('v-letter'); startTyping();">Continue to Heart Letter ➔</button>
+            <button class="btn" onclick="showView('v-envelope')">Continue ➔</button>
+        </div>
+
+        <!-- ENVELOPE -->
+        <div id="v-envelope" class="section">
+            <h1>A Little Something</h1>
+            <div class="envelope-wrap" id="envelope-wrap" onclick="openEnvelope()">
+                <div class="envelope">
+                    <div class="envelope-body"></div>
+                    <div class="envelope-flap" id="envelope-flap"></div>
+                    <div class="envelope-seal">💌</div>
+                </div>
+            </div>
+            <p class="envelope-hint">Tap to open</p>
         </div>
 
         <!-- LETTER -->
@@ -556,6 +606,16 @@
                 img.style.animationDelay = (i * 0.08) + 's';
                 grid.appendChild(img);
             });
+        }
+
+        function openEnvelope() {
+            const wrap = document.getElementById('envelope-wrap');
+            if (wrap.classList.contains('opened')) return;
+            wrap.classList.add('opened');
+            setTimeout(() => {
+                showView('v-letter');
+                startTyping();
+            }, 650);
         }
 
         function startTyping() {
